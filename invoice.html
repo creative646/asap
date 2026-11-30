@@ -167,9 +167,9 @@ body{font-family:'Inter',sans-serif;background:var(--page-bg);color:var(--black)
     </div>
     <div class="inv-right">
       <div class="inv-label">Invoice</div>
-      <div class="inv-number"># <input class="ef ef-lg" id="inv-num" value="AN220" style="width:140px;text-align:right"></div>
+      <div class="inv-number"># <input class="ef ef-lg" id="inv-num" value="" style="width:140px;text-align:right"></div>
       <div class="inv-meta">
-        <div>Date: <strong><input class="ef" id="inv-date" value="June 09, 2026" style="display:inline;width:140px;font-weight:600;color:var(--dark);font-size:13px"></strong></div>
+        <div>Date: <strong><input class="ef" id="inv-date" value="" style="display:inline;width:140px;font-weight:600;color:var(--dark);font-size:13px"></strong></div>
         <div>Payment Terms: <strong><input class="ef" id="inv-terms" value="3 business days" style="display:inline;width:130px;font-weight:600;color:var(--dark);font-size:13px"></strong></div>
       </div>
     </div>
@@ -180,12 +180,12 @@ body{font-family:'Inter',sans-serif;background:var(--page-bg);color:var(--black)
   <div class="inv-middle">
     <div class="bill-card">
       <div class="bill-label">Bill To</div>
-      <input class="ef ef-md" id="bill-name" value="Herbify" style="margin-bottom:8px">
-      <textarea class="ef ef-sm" id="bill-addr" rows="2" oninput="autoH(this)" style="resize:none;overflow:hidden;line-height:1.7">ASAP Nutrition Inc, 3030 SW 42nd Street, Fort Lauderdale, FL, 33312, United States</textarea>
+      <input class="ef ef-md" id="bill-name" value="" style="margin-bottom:8px">
+      <textarea class="ef ef-sm" id="bill-addr" rows="2" oninput="autoH(this)" style="resize:none;overflow:hidden;line-height:1.7"></textarea>
     </div>
     <div class="pay-req-card">
       <input class="ef" id="pay-req-label" value="Advanced Payment Requirement" style="font-size:10px;font-weight:700;color:rgba(255,255,255,.55);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;background:transparent">
-      <input class="ef ef-pay" id="adv-pay" value="$ 3,945.00 USD">
+      <input class="ef ef-pay" id="adv-pay" value="">
     </div>
   </div>
 
@@ -266,12 +266,16 @@ function addItem(desc='', qty='', rate=''){
   const num = document.querySelectorAll('#items-body tr').length + 1;
   tr.innerHTML = `
     <td style="padding:10px 14px;color:var(--light-grey);font-size:13px;text-align:center">${num}</td>
-    <td><textarea class="itbl-ta" rows="1" placeholder="Item description" oninput="autoH(this)">${desc}</textarea></td>
-    <td><input type="number" class="ar" min="0" step="1" placeholder="0" value="${qty}" oninput="recalc()" style="padding:10px 14px;width:100%;border:none;outline:none;font-size:13px;font-family:inherit;background:transparent;text-align:right"></td>
-    <td><input type="number" class="ar" min="0" step="0.01" placeholder="0.00" value="${rate}" oninput="recalc()" style="padding:10px 14px;width:100%;border:none;outline:none;font-size:13px;font-family:inherit;background:transparent;text-align:right"></td>
+    <td><textarea class="itbl-ta" rows="1" placeholder="Item description" oninput="autoH(this)"></textarea></td>
+    <td><input type="number" class="ar" min="0" step="1" placeholder="0" value="" oninput="recalc()" style="padding:10px 14px;width:100%;border:none;outline:none;font-size:13px;font-family:inherit;background:transparent;text-align:right"></td>
+    <td><input type="number" class="ar" min="0" step="0.01" placeholder="0.00" value="" oninput="recalc()" style="padding:10px 14px;width:100%;border:none;outline:none;font-size:13px;font-family:inherit;background:transparent;text-align:right"></td>
     <td class="num" id="amt-${id}">—</td>
     <td class="dc"><button class="delbtn" onclick="document.getElementById('${id}').remove();renumber();recalc()" title="Remove">×</button></td>
   `;
+  tr.querySelector("textarea").value = desc;
+  const numbers = tr.querySelectorAll("input[type=number]");
+  numbers[0].value = qty;
+  numbers[1].value = rate;
   // focus styles for number inputs
   tr.querySelectorAll('input[type=number]').forEach(inp => {
     inp.addEventListener('focus', ()=>inp.style.background='var(--brand-light)');
@@ -321,8 +325,8 @@ window.addEventListener('load', () => {
   document.querySelectorAll('textarea').forEach(el => autoH(el));
 });
 
-// Default items
-addItem('Mullein Grape, 4 oz', 3000, 2.63);
+
 </script>
+<script src="asap-sync.js?v=20261130-1"></script>
 </body>
 </html>

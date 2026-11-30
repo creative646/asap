@@ -577,7 +577,7 @@ function addRow(name, mg, pkg){
   name = name || ''; mg = mg === undefined ? '' : mg; pkg = pkg === undefined ? '' : pkg;
   uid++; const id = 'r' + uid;
   const tr = document.createElement('tr'); tr.id = id;
-  tr.innerHTML = '<td><textarea class="ing-ta" rows="1" placeholder="Ingredient name" oninput="recalc();autoH(this)">' + name + '</textarea></td><td><input type="number" class="ar" min="0" step="1" placeholder="0" value="' + mg + '" oninput="recalc()"></td><td><input type="number" class="ar" min="0" step="0.01" placeholder="0.00" value="' + pkg + '" oninput="recalc()"></td><td class="num" id="sv-' + id + '">—</td><td class="num" id="su-' + id + '">—</td><td class="dc"><button class="delbtn" onclick="document.getElementById(\'' + id + '\').remove();recalc()" title="Remove">×</button></td>';
+  tr.innerHTML = '<td><textarea class="ing-ta" rows="1" placeholder="Ingredient name" oninput="recalc();autoH(this)">' + name + '</textarea></td><td><input type="number" class="ar" min="0" step="1" placeholder="0" value="' + mg + '" oninput="recalc()"></td><td><input type="number" class="ar" min="0" step="0.01" placeholder="0.00" value="' + pkg + '" oninput="recalc()"></td><td class="num" id="sv-' + id + '">—</td><td class="num" id="su-' + id + '">—</td><td class="dc"><button class="delbtn" onclick="document.getElementById(\'' + id + '\').remove();recalc();saveState()" title="Remove">×</button></td>';
   document.getElementById('tbody').appendChild(tr);
   recalc();
 }
@@ -598,7 +598,7 @@ function addPkg(name, price, qty){
   name = name || ''; price = price === undefined ? '' : price; qty = qty === undefined ? 1 : qty;
   puid++; const id = 'p' + puid;
   const tr = document.createElement('tr'); tr.id = id;
-  tr.innerHTML = '<td><textarea class="ing-ta" rows="1" placeholder="e.g. Jar, Cap, Silica packet" oninput="recalc();autoH(this)">' + name + '</textarea></td><td><input type="number" class="ar" min="0" step="0.001" placeholder="0.00" value="' + price + '" oninput="recalc()"></td><td><input type="number" min="1" step="1" value="' + qty + '" oninput="recalc()" style="text-align:center"></td><td class="dc"><button class="delbtn" onclick="document.getElementById(\'' + id + '\').remove();recalc()" title="Remove">×</button></td>';
+  tr.innerHTML = '<td><textarea class="ing-ta" rows="1" placeholder="e.g. Jar, Cap, Silica packet" oninput="recalc();autoH(this)">' + name + '</textarea></td><td><input type="number" class="ar" min="0" step="0.001" placeholder="0.00" value="' + price + '" oninput="recalc()"></td><td><input type="number" min="1" step="1" value="' + qty + '" oninput="recalc()" style="text-align:center"></td><td class="dc"><button class="delbtn" onclick="document.getElementById(\'' + id + '\').remove();recalc();saveState()" title="Remove">×</button></td>';
   document.getElementById('pbody').appendChild(tr);
   recalc();
 }
@@ -831,13 +831,13 @@ function restoreState(state){
     renderTierUI();
   }
   // Ingredients
-  if (state.ingredients?.length) {
+  if (Array.isArray(state.ingredients)) {
     document.getElementById('tbody').innerHTML = '';
     uid = 0;
     state.ingredients.forEach(r => addRow(r.name, r.mg, r.pkg));
   }
   // Packaging
-  if (state.packaging?.length) {
+  if (Array.isArray(state.packaging)) {
     document.getElementById('pbody').innerHTML = '';
     puid = 0;
     state.packaging.forEach(r => addPkg(r.name, r.price, r.qty));
@@ -903,5 +903,6 @@ function resetData(){
 <div id="save-toast" style="position:fixed;bottom:20px;right:20px;background:#1A1A2E;color:#fff;padding:10px 18px;border-radius:10px;font-size:12px;font-family:'Inter',sans-serif;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none">
   ✓ Saved automatically
 </div>
+<script src="asap-sync.js?v=20261130-1"></script>
 </body>
 </html>
