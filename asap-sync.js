@@ -549,7 +549,7 @@
         savedRef.options.length = 0;
         savedRef.add(new Option(data.invoices.length ? 'Saved invoices' : 'No saved invoices', ''));
         data.invoices.forEach(function (invoice) {
-          savedRef.add(new Option([invoice.invoice_no, invoice.client, invoice.quote_id + ' v' + invoice.quote_version].join(' — '), invoice.invoice_no));
+          savedRef.add(new Option([invoice.invoice_no + (invoice.void ? ' (VOID)' : ''), invoice.client, invoice.quote_id + ' v' + invoice.quote_version].join(' — '), invoice.invoice_no));
         });
         savedRef.disabled = !data.invoices.length;
       }).catch(function (e) { savedRef.options[0].text = 'Saved invoices unavailable'; toast(e.message, true); }); };
