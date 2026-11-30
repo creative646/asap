@@ -13,7 +13,7 @@
   var MOCK = /[?&]mock=1(&|$)/.test(window.location.search);
   // Opened from this computer (localhost) = test environment: TEST sheet, TEST folders, TEST Master Index.
   // Stage 1 (30.11): versions, approval, AN numbers, PDFs and saved invoices work the same in live;
-  // only the ClickUp card suggestions stay test only.
+  // ClickUp card suggestions work in both (live: cards in intake, quote/pricing, aproved/deposit).
   var TEST = !MOCK && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
   var ENDPOINT = window.ASAP_SYNC_URL || (MOCK ? '/exec' : SCRIPT_URL + (TEST ? '?env=test' : ''));
   function url(params) { return ENDPOINT + (ENDPOINT.indexOf('?') < 0 ? '?' : '&') + params; }
@@ -206,9 +206,9 @@
       client.style.borderColor = meta.clickup_task_id ? '#137333' : '';
       client.style.background = meta.clickup_task_id ? '#E6F4EA' : '';
       client.title = meta.clickup_task_id ? 'ClickUp card: ' + (card ? card.name + ' (' + card.status.trim() + ')' : meta.clickup_task_id) +
-        '. Type another client to unlink.' : TEST ? 'Client. Pick an open ClickUp card from the list to link this quote to it; otherwise a new card is opened at intake.' : 'Client name';
+        '. Type another client to unlink.' : 'Client. Pick the ClickUp order card from the list to link this quote to it; otherwise a new card is opened at intake.';
     }
-    if (TEST) fetch(url('action=cards')).then(function (r) { return r.json(); }).then(function (j) {
+    fetch(url('action=cards')).then(function (r) { return r.json(); }).then(function (j) {
       cards = (j.cards || []).filter(function (c) { return !/^(closed|problems)$/i.test(String(c.status).trim()); });
       list.replaceChildren();
       cards.forEach(function (c) { var o = document.createElement('option'); o.value = c.name; o.label = c.status.trim(); list.appendChild(o); });
@@ -425,6 +425,8 @@
         saveVersion().then(function (ok) {
           done(); printButton.disabled = false; showApproval();
           if (!ok) { toast('Quote or PDF was not saved. Please retry.', true); return; }
+          if (!TEST && !meta.clickup_task_id)            // live: the quote reaches ClickUp only through a picked card
+            toast('Saved, but not linked to ClickUp: pick the client\'s card in the Client field and Download PDF again.', true);
           preparedPrint = true;
           window.print();
         }).catch(function (e) {
