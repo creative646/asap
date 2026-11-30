@@ -206,7 +206,8 @@
       client.style.borderColor = meta.clickup_task_id ? '#137333' : '';
       client.style.background = meta.clickup_task_id ? '#E6F4EA' : '';
       client.title = meta.clickup_task_id ? 'ClickUp card: ' + (card ? card.name + ' (' + card.status.trim() + ')' : meta.clickup_task_id) +
-        '. Type another client to unlink.' : 'Client. Pick the ClickUp order card from the list to link this quote to it; otherwise a new card is opened at intake.';
+        '. Type another client to unlink.' : 'Client. Pick the client\'s ClickUp card from the list to link this quote to it' +
+        (TEST ? '; otherwise a new TEST card is opened at intake.' : '; without a card the quote does not reach ClickUp.');
     }
     fetch(url('action=cards')).then(function (r) { return r.json(); }).then(function (j) {
       cards = (j.cards || []).filter(function (c) { return !/^(closed|problems)$/i.test(String(c.status).trim()); });
