@@ -622,7 +622,10 @@
     var quotes = [];
     var testNumberReady = false;                  // the number comes from the AN Registry
     var invNum = document.getElementById('inv-num');
-    invNum.readOnly = true;
+    // Manual mode (no approved quote picked): works as before stage 1 — the number is typed by hand
+    // (taken from the AN Registry page), Download PDF prints without saving anything.
+    invNum.readOnly = false;
+    invNum.addEventListener('input', function () { if (!linked) fitNumber(); });
     function fitNumber() {                       // long TEST numbers get a smaller font instead of being cut
       var long = invNum.value.length > 10;
       invNum.style.fontSize = long ? '20px' : '';
@@ -660,6 +663,7 @@
         savedRef.selectedIndex = 0; pdfLink.hidden = true; restored = false;
       }
       linked = quotes[Number(ref.value)];
+      invNum.readOnly = true;
       document.getElementById('bill-name').value = linked.client || '';
       document.getElementById('items-body').replaceChildren();
       var exact = /^\s*(\d+|\d{1,3}(?:,\d{3})+)(?:\s+units)?\s*$/i.exec(linked.tier || '');
@@ -707,6 +711,7 @@
     var preparedPrint = false;
     window.addEventListener('beforeprint', function () {
       if (preparedPrint) { preparedPrint = false; return; }
+      if (!linked) return;                        // manual invoice: Ctrl+P just prints
       saveInvoice();
     });
     {
@@ -714,6 +719,10 @@
       if (printButton) printButton.addEventListener('click', function (event) {
         event.preventDefault(); event.stopImmediatePropagation();
         if (printButton.disabled) return;
+        if (!linked && !restored) {
+          toast('No approved quote selected: printing without saving. Take the AN number from the AN Registry.');
+          preparedPrint = true; window.print(); return;
+        }
         printButton.disabled = true;
         var done = busy(printButton, 'Saving…');
         toast('Saving the invoice and its PDF to Drive. This takes about 20 seconds, please wait.');
