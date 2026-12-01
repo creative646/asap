@@ -128,6 +128,10 @@ body{font-family:'Inter',sans-serif;background:var(--page-bg);color:var(--text);
 .spill input{width:68px;border:none;outline:none;font-size:13px;font-weight:600;color:var(--text);text-align:right;font-family:'Inter',sans-serif;background:transparent}
 .spill input:focus{color:var(--brand)}
 .spill .u{font-size:11px;color:var(--text-hint)}
+.spill input[type=checkbox]{width:auto;accent-color:var(--brand)}
+/* Hide ingredient prices: client PDF shows only ingredient and mg ($/kg, $/serv, $/unit stay on screen) */
+body.hide-ing-prices.asap-pdf #itbl th:nth-child(n+3):nth-child(-n+5),body.hide-ing-prices.asap-pdf #itbl td:nth-child(n+3):nth-child(-n+5){display:none}
+@media print{body.hide-ing-prices #itbl th:nth-child(n+3):nth-child(-n+5),body.hide-ing-prices #itbl td:nth-child(n+3):nth-child(-n+5){display:none}}
 
 /* PRICING */
 .ptbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -347,6 +351,7 @@ body{font-family:'Inter',sans-serif;background:var(--page-bg);color:var(--text);
         </div>
         <div class="settings">
           <div class="spill"><label>Servings / unit</label><input type="number" id="svgs" value="30" min="1" step="1" oninput="recalc()"></div>
+          <div class="spill"><label for="hide-ing-prices">Hide ingredient prices in PDF</label><input type="checkbox" id="hide-ing-prices" onchange="applyPriceHide();saveState()"></div>
         </div>
       </div>
 
@@ -739,6 +744,7 @@ function collectState(){
     prodSub:  document.getElementById('prod-sub')?.value || '',
     svgs:     document.getElementById('svgs')?.value || '30',
     activeTier: activeTier,
+    hideIngPrices: !!document.getElementById('hide-ing-prices')?.checked,
     mfgTiers: MFG_TIERS.map(t => ({label: t.label, fee: t.fee})),
     specs: [],
     ingredients: [],
@@ -795,6 +801,10 @@ function collectState(){
   return state;
 }
 
+function applyPriceHide(){
+  document.body.classList.toggle('hide-ing-prices', !!document.getElementById('hide-ing-prices')?.checked);
+}
+
 function saveState(){
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
@@ -812,6 +822,8 @@ function restoreState(state){
     const el = document.getElementById('prod-sub');
     if (el) el.value = state.prodSub;
   }
+  const hideBox = document.getElementById('hide-ing-prices');
+  if (hideBox) { hideBox.checked = !!state.hideIngPrices; applyPriceHide(); }
   if (state.svgs) {
     const el = document.getElementById('svgs');
     if (el) el.value = state.svgs;
