@@ -269,6 +269,33 @@
     // Known price of the code (Price Log = purchases, Supplier Price List): shown under the code, filled into an empty
     // price field when the code is picked; a typed price is never overwritten, the hint offers "use" instead.
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    // Price mode, a preference of this browser (not part of the quote): Auto fills and hints prices from the
+    // registry, Manual leaves every price to the user (many codes have no price yet).
+    var PRICE_MODE_KEY = 'asap_price_mode';
+    var priceMode = 'auto';
+    try { if (localStorage.getItem(PRICE_MODE_KEY) === 'manual') priceMode = 'manual'; } catch (e) { /* ignore */ }
+    function autoPrices() { return priceMode === 'auto'; }
+    function fillEmptyPrices() {
+      document.querySelectorAll('#tbody tr, #pbody tr').forEach(function (tr) {
+        var n = rowName(tr), id = n ? idFor(tr, n) : '', f = priceField(tr);
+        if (id && f && !f.value.trim()) usePrice(tr, priceOf(id));
+      });
+    }
+    (function addPriceModeSwitch() {
+      var settings = document.querySelector('.settings'); if (!settings) return;
+      var box = document.createElement('div'); box.className = 'spill';
+      box.innerHTML = '<label for="asap-price-mode">Prices</label><select id="asap-price-mode" style="' + INPUT_CSS + '">' +
+        '<option value="auto">Auto from Item ID</option><option value="manual">Manual</option></select>';
+      settings.appendChild(box);
+      var sel = box.querySelector('select'); sel.value = priceMode;
+      sel.title = 'Auto: a price known for the Item ID is filled into an empty price field and shown under the code. Manual: you type every price.';
+      sel.addEventListener('change', function () {
+        priceMode = sel.value;
+        try { localStorage.setItem(PRICE_MODE_KEY, priceMode); } catch (e) { /* ignore */ }
+        if (autoPrices()) fillEmptyPrices();
+        decorateAll();
+      });
+    })();
     function priceOf(id) { var x = regById[id]; return x && x[3] ? x[3] : null; }
     function priceField(tr) { var ins = tr.querySelectorAll('input'); return rowGroup(tr) === 'ingredient' ? ins[1] : ins[0]; }
     function priceValue(tr, p) {
@@ -282,7 +309,7 @@
       paintPrice(tr, idFor(tr, rowName(tr)));
     }
     function paintPrice(tr, id) {
-      var h = tr.querySelector('.asap-price'), p = id ? priceOf(id) : null;
+      var h = tr.querySelector('.asap-price'), p = id && autoPrices() ? priceOf(id) : null;
       if (!p) { if (h) h.remove(); return; }
       if (!h) { h = document.createElement('span'); h.className = 'asap-price'; var b = tr.querySelector('.asap-id'); b.parentNode.insertBefore(h, b.nextSibling); }
       var d = p[2] ? p[2].split('-') : null;
@@ -355,7 +382,7 @@
         delete meta.item_ids[name.toLowerCase()];
         store(META_KEY, meta);
         var pf = priceField(tr);
-        if (id && pf && !pf.value.trim()) usePrice(tr, priceOf(id));
+        if (id && pf && autoPrices() && !pf.value.trim()) usePrice(tr, priceOf(id));
         paint(tr); close();
       }
       function render() {
