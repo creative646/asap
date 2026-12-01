@@ -239,7 +239,8 @@
     var registryStatus = 'loading';
     var REG = [], regByName = {}, regById = {}, rerender = null;   // rerender: the open picker refreshes when the registry arrives
     var pickCss = document.createElement('style');
-    pickCss.textContent = '@media print{.asap-id{display:none!important}} body.asap-pdf .asap-id{display:none!important}' +
+    pickCss.textContent = '@media print{.asap-id,.asap-price{display:none!important}} body.asap-pdf .asap-id,body.asap-pdf .asap-price{display:none!important}' +
+      '.asap-price{display:block;margin:0 0 4px 10px;font:500 10px Inter,sans-serif;color:#6B7280}.asap-price a{color:#6B3FA0;font-weight:700;cursor:pointer;margin-left:4px}' +
       '.asap-id{display:block;margin:3px 0 2px 10px;border:none;border-radius:6px;padding:2px 8px;font:600 11px Inter,sans-serif;cursor:pointer}';
     document.head.appendChild(pickCss);
     function rowName(tr) { var ta = tr.querySelector('.ing-ta'); return ta ? ta.value.trim() : ''; }
@@ -263,6 +264,41 @@
       b.style.background = id ? '#E6F4EA' : '#FEF3C7';
       b.style.color = id ? '#137333' : '#92400E';
       b.title = id ? ((regById[id] ? regById[id][1] : id) + ' (click to change)') : 'No Item ID yet: click to pick it from the Item ID Registry';
+      paintPrice(tr, id);
+    }
+    // Known price of the code (Price Log = purchases, Supplier Price List): shown under the code, filled into an empty
+    // price field when the code is picked; a typed price is never overwritten, the hint offers "use" instead.
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function priceOf(id) { var x = regById[id]; return x && x[3] ? x[3] : null; }
+    function priceField(tr) { var ins = tr.querySelectorAll('input'); return rowGroup(tr) === 'ingredient' ? ins[1] : ins[0]; }
+    function priceValue(tr, p) {
+      var unit = rowGroup(tr) === 'ingredient' ? 'kg' : 'pcs';
+      if (!p || p[1] !== unit) return '';
+      return String(unit === 'kg' && p[0] >= 1 ? Math.round(p[0] * 100) / 100 : p[0]);
+    }
+    function usePrice(tr, p) {
+      var f = priceField(tr), v = priceValue(tr, p); if (!f || !v) return;
+      f.value = v; f.dispatchEvent(new Event('input', { bubbles: true }));
+      paintPrice(tr, idFor(tr, rowName(tr)));
+    }
+    function paintPrice(tr, id) {
+      var h = tr.querySelector('.asap-price'), p = id ? priceOf(id) : null;
+      if (!p) { if (h) h.remove(); return; }
+      if (!h) { h = document.createElement('span'); h.className = 'asap-price'; var b = tr.querySelector('.asap-id'); b.parentNode.insertBefore(h, b.nextSibling); }
+      var d = p[2] ? p[2].split('-') : null;
+      var age = d ? (Date.now() - Date.UTC(+d[0], +d[1] - 1, +d[2])) / 864e5 : 9999;
+      var txt = (p[4] === 'purchase' ? 'Last purchase ' : 'Price list ') + '$' + p[0] + '/' + p[1] +
+        (d ? ' · ' + (+d[2]) + ' ' + MONTHS[+d[1] - 1] + ' ' + d[0] : '') + (p[3] ? ' · ' + p[3] : '');
+      var v = priceValue(tr, p), f = priceField(tr);
+      h.textContent = txt + (v ? '' : ' (not per ' + (rowGroup(tr) === 'ingredient' ? 'kg' : 'unit') + ': enter by hand)');
+      h.style.color = age > 180 ? '#92400E' : '#6B7280';
+      if (age > 180) h.textContent += ' · older than 6 months';
+      if (v && f && Number(f.value) !== Number(v)) {
+        var a = document.createElement('a'); a.textContent = 'use';
+        a.title = 'Put $' + v + ' into the price field';
+        a.onclick = function (e) { e.preventDefault(); usePrice(tr, p); };
+        h.appendChild(a);
+      }
     }
     function decorate(tr) {
       var ta = tr.querySelector('.ing-ta'); if (!ta) return;
@@ -272,6 +308,7 @@
         b.addEventListener('click', function (e) { e.preventDefault(); openPicker(tr); });
         ta.parentNode.appendChild(b);
         ta.addEventListener('input', function () { paint(tr); });
+        var pf = priceField(tr); if (pf) pf.addEventListener('input', function () { paintPrice(tr, idFor(tr, rowName(tr))); });
       }
       paint(tr);
     }
@@ -316,7 +353,10 @@
         var key = rowGroup(tr) + ':' + name.toLowerCase();
         if (id) meta.item_ids[key] = id; else delete meta.item_ids[key];
         delete meta.item_ids[name.toLowerCase()];
-        store(META_KEY, meta); paint(tr); close();
+        store(META_KEY, meta);
+        var pf = priceField(tr);
+        if (id && pf && !pf.value.trim()) usePrice(tr, priceOf(id));
+        paint(tr); close();
       }
       function render() {
         var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -337,6 +377,7 @@
           var b = document.createElement('b'); b.style.minWidth = '150px'; b.textContent = x[0];
           var sp = document.createElement('span'); sp.textContent = x[1];
           row.appendChild(b); row.appendChild(sp);
+          if (x[3]) { var pr = document.createElement('span'); pr.style.cssText = 'margin-left:auto;color:#6B7280;white-space:nowrap'; pr.textContent = '$' + x[3][0] + '/' + x[3][1]; row.appendChild(pr); }
           row.onmouseenter = function () { row.style.background = '#F3F0FF'; };
           row.onmouseleave = function () { row.style.background = ''; };
           row.onclick = function () { choose(x[0]); };
