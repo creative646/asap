@@ -262,6 +262,8 @@
     var REG = [], regByName = {}, regById = {}, rerender = null;   // rerender: the open picker refreshes when the registry arrives
     var pickCss = document.createElement('style');
     pickCss.textContent = '@media print{.asap-id,.asap-price{display:none!important}} body.asap-pdf .asap-id,body.asap-pdf .asap-price{display:none!important}' +
+      '.asap-unit-warn{outline:2px solid #DC2626!important;outline-offset:-1px;background:#FEF2F2!important}' +
+      '@media print{.asap-unit-warn{outline:none!important;background:none!important}} body.asap-pdf .asap-unit-warn{outline:none!important;background:none!important}' +
       '.asap-price{display:block;margin:0 0 4px 10px;font:500 10px Inter,sans-serif;color:#6B7280}.asap-price a{color:#6B3FA0;font-weight:700;cursor:pointer;margin-left:4px}' +
       '.asap-id{display:block;margin:3px 0 2px 10px;border:none;border-radius:6px;padding:2px 8px;font:600 11px Inter,sans-serif;cursor:pointer}';
     document.head.appendChild(pickCss);
@@ -332,6 +334,7 @@
     }
     function paintPrice(tr, id) {
       var h = tr.querySelector('.asap-price'), p = id && autoPrices() ? priceOf(id) : null;
+      var pf0 = priceField(tr); if (pf0) pf0.classList.remove('asap-unit-warn');
       if (!p) { if (h) h.remove(); return; }
       if (!h) { h = document.createElement('span'); h.className = 'asap-price'; var b = tr.querySelector('.asap-id'); b.parentNode.insertBefore(h, b.nextSibling); }
       var d = p[2] ? p[2].split('-') : null;
@@ -339,8 +342,14 @@
       var txt = (p[4] === 'purchase' ? 'Last purchase ' : 'Price list ') + '$' + p[0] + '/' + p[1] +
         (d ? ' · ' + (+d[2]) + ' ' + MONTHS[+d[1] - 1] + ' ' + d[0] : '') + (p[3] ? ' · ' + p[3] : '');
       var v = priceValue(tr, p), f = priceField(tr);
-      h.textContent = txt + (v ? '' : ' (not per ' + (rowGroup(tr) === 'ingredient' ? 'kg' : 'unit') + ': enter by hand)');
+      var unitName = rowGroup(tr) === 'ingredient' ? 'kg' : 'unit';
+      h.textContent = txt + (v ? '' : ' · not per ' + unitName + ', type the $/' + unitName + ' by hand');
       h.style.color = age > 180 ? '#92400E' : '#6B7280';
+      h.style.fontWeight = '';
+      if (!v) {   // a price in gal / roll: can't be filled in, so make it stand out until a price is typed
+        var empty = !f || !f.value.trim();
+        if (empty) { h.style.color = '#DC2626'; h.style.fontWeight = '700'; if (f) f.classList.add('asap-unit-warn'); }
+      }
       if (age > 180) h.textContent += ' · older than 6 months';
       if (v && f && Number(f.value) !== Number(v)) {
         var a = document.createElement('a'); a.textContent = 'use';
