@@ -193,7 +193,8 @@
     label();
 
     // ---------- ClickUp card: the Client field suggests open order cards; picking one links the quote to it ----------
-    // The order card is opened by hand at intake; the quote must land on that card, not on a new one.
+    // No card picked: the server opens a new card at intake, unless an open card for this client already exists
+    // (then the quote must be linked to it by hand; clickup_sync.same_client_cards is the same rule).
     var cards = [];
     var list = document.createElement('datalist'); list.id = 'asap-cards'; document.body.appendChild(list);
     client.setAttribute('list', 'asap-cards');
@@ -207,7 +208,28 @@
       client.style.background = meta.clickup_task_id ? '#E6F4EA' : '';
       client.title = meta.clickup_task_id ? 'ClickUp card: ' + (card ? card.name + ' (' + card.status.trim() + ')' : meta.clickup_task_id) +
         '. Type another client to unlink.' : 'Client. Pick the client\'s ClickUp card from the list to link this quote to it' +
-        (TEST ? '; otherwise a new TEST card is opened at intake.' : '; without a card the quote does not reach ClickUp.');
+        '; otherwise a new ' + (TEST ? 'TEST ' : '') + 'card is opened at intake.';
+    }
+    // Same rule as clickup_sync.same_client_cards (keep both in step).
+    var CLIENT_STOP = ('llc inc usa ltd corp company group the and potential pottential client need dima follow master order test ' +
+      'labs lab nutra nutrition health wellness natural naturals life pharma supplements supplement brand brands ' +
+      'new green true big source collagen beef organic vita bio importers').split(' ');
+    function tokens(s) { return String(s || '').toLowerCase().match(/[a-z0-9]+/g) || []; }
+    function clientWords(s) {
+      return tokens(s).filter(function (w) { return w.length >= 3 && CLIENT_STOP.indexOf(w) < 0 && !/\d/.test(w); });
+    }
+    function cardClientPart(name) {
+      return String(name || '').replace(/\(do not use[^)]*\)/ig, '').replace(/^\s*(master order|client)\b[\s:-]*/i, '').split(/\s[—–-]\s|,|:/)[0];
+    }
+    function sameClientCards(name) {
+      var words = clientWords(name), whole = tokens(name).join(' '); if (!whole) return [];
+      return cards.filter(function (k) {
+        if (!/^(intake|quote\/pricing|aproved\/deposit)$/i.test(String(k.status).trim())) return false;
+        var part = cardClientPart(k.name);
+        if (!words.length) return (tokens(part).join(' ') + ' ').indexOf(whole + ' ') === 0;
+        var have = clientWords(part);
+        return words.some(function (w) { return have.indexOf(w) >= 0; });
+      });
     }
     fetch(url('action=cards')).then(function (r) { return r.json(); }).then(function (j) {
       cards = (j.cards || []).filter(function (c) { return !/^(closed|problems)$/i.test(String(c.status).trim()); });
@@ -494,8 +516,14 @@
         saveVersion().then(function (ok) {
           done(); printButton.disabled = false; showApproval();
           if (!ok) { toast('Quote or PDF was not saved. Please retry.', true); return; }
-          if (!TEST && !meta.clickup_task_id)            // live: the quote reaches ClickUp only through a picked card
-            toast('Saved, but not linked to ClickUp: pick the client\'s card in the Client field and Download PDF again.', true);
+          var own = cards.filter(function (k) { return (k.quotes || []).indexOf(meta.quote_id) >= 0; })[0];
+          var same = meta.clickup_task_id || own ? [] : sameClientCards(meta.client);
+          if (own && !meta.clickup_task_id)
+            toast('Saved. ClickUp card: ' + own.name);
+          else if (!TEST && same.length)                 // live: an open card for this client exists, no new card is made
+            toast('Saved, but not in ClickUp: card "' + same[0].name + '" exists. Pick it in the Client field and Download PDF again.', true);
+          else if (!meta.clickup_task_id)
+            toast('Saved. A new ClickUp card for this quote opens at intake in about a minute.');
           preparedPrint = true;
           window.print();
         }).catch(function (e) {
