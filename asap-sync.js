@@ -848,7 +848,6 @@
         event.preventDefault(); event.stopImmediatePropagation();
         if (printButton.disabled) return;
         if (!linked && !restored) {
-          toast('No approved quote selected: printing without saving. Take the AN number from the AN Registry.');
           preparedPrint = true; window.print(); return;
         }
         printButton.disabled = true;
