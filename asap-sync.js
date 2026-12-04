@@ -187,8 +187,9 @@
     var client = document.getElementById('asap-client');
     client.value = meta.client || '';
     function label() {
-      document.getElementById('asap-quote-label').textContent =
-        meta.quote_id + (meta.version ? ' · v' + meta.version : ' · not sent');
+      var v = meta.open_version || meta.version;   // a version opened from Recent quotes is the one on screen
+      document.getElementById('asap-quote-label').textContent = meta.quote_id + (v ? ' · v' + v : ' · not sent') +
+        (meta.open_version && meta.open_version < meta.version ? ' (latest v' + meta.version + ')' : '');
     }
     label();
 
@@ -489,6 +490,7 @@
       if (!meta.client) toast('Client is empty. Version is sent without a client name.', true);
       meta.version += 1;
       meta.last_hash = hash;
+      delete meta.open_version; delete meta.open_key;   // the new version is the one on screen now
       store(META_KEY, meta);
       label();
       var version = meta.version;
@@ -547,25 +549,42 @@
     function unchangedSinceSave() {
       return meta.version > 0 && shortHash(JSON.stringify([window.collectState(), totals(), meta.client, pickedIds().map, meta.clickup_task_id || ''])) === meta.last_hash;
     }
+    // A version opened from Recent quotes and not edited since is approvable as it is (no new Download PDF needed).
+    function openUnchanged() {
+      return !!meta.open_version && JSON.stringify([window.collectState(), meta.client || '', meta.item_ids || {}]) === meta.open_key;
+    }
+    function versionOnScreen() {
+      if (openUnchanged()) return meta.open_version;
+      return !meta.open_version && unchangedSinceSave() ? meta.version : 0;
+    }
     function showApproval() {
-      var on = meta.version > 0 && approvedVersion === meta.version;
-      approveBtn.textContent = on ? '\u2713 Approved v' + meta.version : 'Client approved';
+      var v = meta.open_version || meta.version;
+      var on = v > 0 && approvedVersion === v;
+      approveBtn.textContent = on ? '\u2713 Approved v' + v : 'Client approved';
       approveBtn.style.background = on ? '#E6F4EA' : '';
       approveBtn.style.color = on ? '#137333' : '';
     }
+    // After Open: proposal.html restores the saved state on 'load' (its listener runs before this one); what the page
+    // shows then is the opened version, so remember it. Any later edit makes openUnchanged() false.
+    if (meta.open_key === 'pending') window.addEventListener('load', function () {
+      meta.open_key = JSON.stringify([window.collectState(), meta.client || '', meta.item_ids || {}]);
+      store(META_KEY, meta);
+      label(); showApproval();
+    });
     if (meta.version) fetch(url('quote_id=' + encodeURIComponent(meta.quote_id))).then(function (r) { return r.json(); }).then(function (q) {
       if (q.final) { approvedVersion = Number(q.version); showApproval(); }
     }).catch(function () { /* label stays "Client approved" */ });
     approveBtn.onclick = function () {
       if (!meta.version) { toast('Save this version first: Download PDF.', true); return; }
-      if (!unchangedSinceSave()) { toast('The proposal changed after v' + meta.version + '. Download PDF to save the new version, then approve it.', true); return; }
-      if (approvedVersion === meta.version) return;
-      if (!confirm('Mark ' + meta.quote_id + ' v' + meta.version + ' as approved by the client? The invoice will be made from this version.')) return;
+      var v = versionOnScreen();
+      if (!v) { toast('The proposal changed after v' + (meta.open_version || meta.version) + '. Download PDF to save the new version, then approve it.', true); return; }
+      if (approvedVersion === v) return;
+      if (!confirm('Mark ' + meta.quote_id + ' v' + v + ' as approved by the client? The invoice will be made from this version.')) return;
       approveBtn.disabled = true;
-      post({ type: 'approve', quote_id: meta.quote_id, version: meta.version }).then(function (r) { return r.json(); }).then(function (result) {
+      post({ type: 'approve', quote_id: meta.quote_id, version: v }).then(function (r) { return r.json(); }).then(function (result) {
         if (!result.ok) throw new Error(result.error || 'Approval failed');
-        approvedVersion = meta.version; showApproval();
-        toast(meta.quote_id + ' v' + meta.version + ' approved. It is now in the invoice list.');
+        approvedVersion = v; showApproval();
+        toast(meta.quote_id + ' v' + v + ' approved. It is now in the invoice list.');
       }).catch(function (e) { toast(e.message, true); }).finally(function () { approveBtn.disabled = false; });
     };
     document.getElementById('asap-recent').onclick = function () {
@@ -597,7 +616,8 @@
               if (!data.state || data.quote_id !== q.quote_id) throw new Error(data.error || 'Could not open quote');
               var maxVersion = quotes.filter(function (x) { return x.quote_id === q.quote_id; }).reduce(function (n, x) { return Math.max(n, Number(x.version) || 0); }, 0);
               store('asap_proposal_v1', data.state);
-              store(META_KEY, { quote_id: q.quote_id, client: data.client || '', version: maxVersion, last_hash: '', item_ids: data.item_ids || {}, clickup_task_id: data.clickup_task_id || '' });
+              store(META_KEY, { quote_id: q.quote_id, client: data.client || '', version: maxVersion, last_hash: '', item_ids: data.item_ids || {}, clickup_task_id: data.clickup_task_id || '',
+                open_version: Number(q.version), open_key: 'pending' });   // fixed after the reload, once the page shows the version
               window.location.reload();
             }).catch(function (e) { open.disabled = false; toast(e.message, true); });
           };
